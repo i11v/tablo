@@ -197,9 +197,11 @@ enum JourneyBuilder {
         )
     }
 
-    /// Prague midnight of the service day a trip running at `now` belongs to:
-    /// today's, or yesterday's for a trip still out past midnight (its times
-    /// run over 24 h). The one whose timetable lies nearest `now` wins.
+    /// Where the timetable seconds of the service day a trip running at `now`
+    /// belongs to count from: today's, or yesterday's for a trip still out past
+    /// midnight (its times run over 24 h). The one whose timetable lies nearest
+    /// `now` wins. GTFS counts from noon minus 12 h, not from midnight: on the
+    /// days the clocks change the two are an hour apart.
     static func serviceDay(_ stops: [TripStop], at now: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = prague
@@ -209,7 +211,10 @@ enum JourneyBuilder {
             let s = now.timeIntervalSince(day)
             return s < first ? first - s : s > last ? s - last : 0
         }
-        let days = [today, calendar.date(byAdding: .day, value: -1, to: today)].compactMap { $0 }
+        let days = [0, -1]
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .compactMap { calendar.date(bySettingHour: 12, minute: 0, second: 0, of: $0) }
+            .map { $0.addingTimeInterval(-12 * 3600) }
         return days.min { miss($0) < miss($1) } ?? today
     }
 

@@ -185,6 +185,23 @@ final class JourneyTests: XCTestCase {
         XCTAssertEqual(JourneyBuilder.serviceDay(late, at: now), anchor)
     }
 
+    func testServiceDayCountsFromNoonOnClockChangeDays() throws {
+        // 25 Oct 2026: CEST ends at 03:00. 03:30:00 is 03:30 CET (noon minus
+        // 12 h, then the seconds), not 02:30 CET (civil midnight plus them).
+        let early = stops.enumerated().map { i, s in
+            TripStop(name: s.name, lat: s.lat, lon: s.lon, node: s.node, sequence: s.sequence,
+                     arrival: 12600 + Double(i) * 600, departure: 12600 + Double(i) * 600)
+        }
+        let now = try XCTUnwrap(ISODate.parse("2026-10-25T03:35:00+01:00"))
+        let day = JourneyBuilder.serviceDay(early, at: now)
+        XCTAssertEqual(day.addingTimeInterval(12600), ISODate.parse("2026-10-25T03:30:00+01:00"))
+        XCTAssertEqual(JourneyBuilder.clock(day.addingTimeInterval(12600)), "03:30")
+
+        // and spring forward, 29 Mar 2026: 03:30:00 is 03:30 CEST
+        let spring = try XCTUnwrap(ISODate.parse("2026-03-29T03:35:00+02:00"))
+        XCTAssertEqual(JourneyBuilder.serviceDay(early, at: spring).addingTimeInterval(12600), ISODate.parse("2026-03-29T03:30:00+02:00"))
+    }
+
     func testBuildWithoutADepartureFollowsTheVehicle() throws {
         // halfway Beta → Národní třída, two minutes late
         let v = TripVehicle(tripId: "22_1", lat: 50.08, lon: 14.415, delaySeconds: 120, lastStopSequence: 2, nextStopSequence: 3, distance: 1.05)

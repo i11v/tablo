@@ -1,33 +1,25 @@
 # tablo brand assets — the `t.` app icon
 
-The product icon is the wordmark reduced to its initial: a Doto **`t`** + the
-green **full-stop square** that doubles as the live-connection signal, on the
-app's own ground. The `t` is set like the board's LED countdowns: square dots
-with a visible grid gap (Doto weight 800, one step heavier than the
-countdowns' 700 so it holds at home-screen size), `0.7×` the canvas. The full
-stop is the wordmark's `0.16em` square with a static `make` glow, and the
-block gets the `-0.035×` optical nudge up.
+The product icon is the wordmark reduced to its initial: a dot-matrix **`t`**
+(Doto's lowercase t on its 5×7 grid) + the green **full-stop square** that
+doubles as the live-connection signal, on the warm near-black board.
 
-One icon per iOS appearance, all from the `Palette` tokens:
+On iOS it is a layered **Liquid Glass** icon (Icon Composer `.icon`, iOS 26+):
 
-| appearance | ground | `t` | stop |
-| --- | --- | --- | --- |
-| light (any) | warm paper `#fbfaf6 → #f2f0ea` | `#19181b` | `#0d8442`, faint glow |
-| dark | the LED board `#101014 → #08080a` | `#eceae3` | `#22e06b`, LED glow |
-| tinted | grayscale on black | mid grey | white (brightest, so it carries the tint) |
+| layer | what | glass |
+| --- | --- | --- |
+| fill | the board, `#1b1b20 → #08080a` (dark: `#101014 → #08080a`) | — |
+| `t` group | 12 dots, 54 pt on a 68 pt pitch, 6 pt corners, `#eceae3` | specular, neutral shadow, 0.15 translucency |
+| `Stop` group | 112 pt square (the wordmark's 0.16em stop), `#22e06b` | specular, neutral shadow, no glow |
 
-The web app is dark-only, so the PWA uses the dark icon.
-
-Masters are **full-bleed** (no rounded corners) — iOS / Android / PWA apply
-their own corner mask, so we never bake one in.
+iOS derives the dark, clear and tinted looks from the layers, and Xcode renders
+flat fallbacks for iOS 18–25. The web app can't use `.icon`, so the PWA gets a
+flat render of the same geometry.
 
 ## Files
 
-- `gen_icon.py` — the generator (the source of truth for the raster assets).
-  It renders from the variable Doto the iOS app ships
-  (`apps/ios/Tablo/Resources/Fonts/Doto-Variable.ttf`, from Google Fonts), so
-  the icon and the in-app numerals share one font file.
-- `icon-1024.png` — the full-bleed 1024² dark master (reference).
+- `gen_icon.py` — the generator (the source of truth for the icon).
+- `icon-1024.png` — the flat 1024² render (reference, same as the PWA source).
 
 ## Regenerate
 
@@ -37,9 +29,13 @@ uv run --with pillow --with numpy python apps/web/brand/gen_icon.py
 
 Writes:
 
-- the iOS AppIcon set: `apps/ios/Tablo/Resources/Assets.xcassets/AppIcon.appiconset/`
-  (`icon-1024.png` light/any, `icon-1024-dark.png`, `icon-1024-tinted.png`, and
-  its `Contents.json`). Xcode derives every size from the 1024 masters.
+- `apps/ios/Tablo/Resources/AppIcon.icon/` — `icon.json` and the two SVG layers
+  under `Assets/`. Open it in Icon Composer (Xcode › Open Developer Tool) to
+  preview or tweak the glass. To render it from the command line on a Mac:
+  `ictool AppIcon.icon --export-image --output-file out.png --platform iOS
+  --rendition Default --width 1024 --height 1024 --scale 1` (renditions:
+  Default, Dark, TintedLight, TintedDark, ClearLight, ClearDark; `ictool` is in
+  `Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/`).
 - `icon-1024.png` here and the **PWA generator source** `../public/icon.png`.
   The favicon / apple-touch / maskable / manifest icon set is produced from
   `public/icon.png` at build time by `vite-plugin-pwa` +

@@ -467,13 +467,12 @@ final class StopModel {
         )
     }
 
-    /// The lead departure is the first one you can still catch; up to eight follow.
+    /// The next departure leads; up to eight follow, all in arrival order.
     var board: (lead: BoardRow?, rest: [BoardRow]) {
         let all = modeFiltered
         let list = isAllPlatforms ? all : all.filter { Board.platformKey($0) == activePlatform }
-        let lead = Board.lead(list, walk: walk)
-        let rest = list.filter { $0.id != lead?.id }.prefix(8).map(row)
-        return (lead.map(row), rest)
+        let (lead, rest) = Board.split(list)
+        return (lead.map(row), rest.map(row))
     }
 
     /// The quiet line the board shows instead of (or above) its rows — never a blank sheet.

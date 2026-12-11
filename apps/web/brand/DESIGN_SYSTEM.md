@@ -59,9 +59,11 @@ only literal hexes left are the token *definitions* in `styles.css`.
   `WsStatus`. The stop is a **CSS square** sized `0.16em` (Doto's native period
   reads as a "+", which collides with the add `+`), with a **static glow — never
   a pulse**. Never capitalised.
-- **App icon `t.`** — the wordmark reduced to its initial, on the warm board
-  ground. Rendered from the real Doto Black outlines by `brand/gen_icon.py`;
-  master is **full-bleed** (no baked corners — the OS masks). See
+- **App icon `t.`** — the wordmark reduced to its initial: a dot-matrix `t`
+  and the green stop on the board. On iOS it is a Liquid Glass icon
+  (`apps/ios/Tablo/Resources/AppIcon.icon`, the `t` and the stop as glass
+  layers, no glow); `brand/gen_icon.py` writes it and a flat render for the
+  web. The flat master is **full-bleed** (no baked corners — the OS masks). See
   [README.md](./README.md). It is the **PWA icon source** (`public/icon.png`):
   `vite-plugin-pwa` generates the favicon / apple-touch / maskable / manifest
   set from it at build and injects the links — no hand-maintained favicons.
@@ -100,5 +102,5 @@ only literal hexes left are the token *definitions* in `styles.css`.
 ```bash
 bunx tsc -p apps/web && bun run --cwd apps/web build   # typecheck + build
 bun run vite dev   # then open /preview.html for the component board (mock data)
-uv run --with pillow --with numpy python brand/gen_icon.py     # rebuild the t. icon
+uv run --with pillow --with numpy python apps/web/brand/gen_icon.py  # rebuild the t. icon (iOS + PWA)
 ```

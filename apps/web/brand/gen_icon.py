@@ -1,63 +1,155 @@
-"""Render the tablo 't.' AppIcon from the real Doto Black font.
-Ports components/brand/AppIcon.jsx geometry. Master is FULL-BLEED (no rounded
-corners) — iOS/Android/PWA apply their own mask."""
+"""Generate the tablo 't.' app icon.
+
+The mark is the wordmark reduced to its initial: a dot-matrix `t` (the
+board's LED face, Doto, drawn on its 5x7 grid) and the square full stop that
+is the live-connection signal, in `make` green, on the warm near-black board.
+
+iOS uses Apple's layered icon format (Icon Composer `.icon`, iOS 26+ Liquid
+Glass): this writes `apps/ios/Tablo/Resources/AppIcon.icon/` — the board as
+the icon fill, and the `t` and the stop as two glass layers in their own
+groups, so the system gives them depth, specular edges and a shadow, and
+derives the dark, clear and tinted looks. Xcode also renders flat fallbacks
+from it for iOS 18-25.
+
+The PWA can't use `.icon`, so this also writes a flat render of the same
+geometry to `public/icon.png` (the vite-plugin-pwa source) and `icon-1024.png`.
+Open `AppIcon.icon` in Icon Composer to preview or tweak the glass."""
+import json
 import os
+
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT = os.path.join(HERE, "Doto-Black.ttf")  # see README.md for the source URL
-INK = (236, 234, 227)   # --color-ink  #eceae3
-MAKE = (34, 224, 107)   # --color-make #22e06b
-C_TOP = (0x17, 0x17, 0x1d)
-C_BOT = (0x08, 0x08, 0x0a)
+APPS = os.path.normpath(os.path.join(HERE, "..", ".."))
+ICON = os.path.join(APPS, "ios", "Tablo", "Resources", "AppIcon.icon")
 
-def board(size):
-    # radial-gradient(125% 95% at 50% 0%, #17171d, #08080a 70%)
-    y, x = np.mgrid[0:size, 0:size].astype(np.float64)
-    cx, cy = size / 2.0, 0.0
-    rx, ry = 1.25 * size, 0.95 * size
-    d = np.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)
-    t = np.clip(d / 0.70, 0.0, 1.0)[..., None]
-    top = np.array(C_TOP, float); bot = np.array(C_BOT, float)
-    rgb = (top * (1 - t) + bot * t).astype(np.uint8)
-    a = np.full((size, size, 1), 255, np.uint8)
-    return Image.fromarray(np.concatenate([rgb, a], axis=2), "RGBA")
+SIZE = 1024  # Icon Composer's iOS canvas, in points
 
-def render(size):
-    img = board(size)
-    draw = ImageDraw.Draw(img)
-    fs = round(size * 0.6)
-    sq = round(fs * 0.16)
-    font = ImageFont.truetype(FONT, fs)
-    # left-baseline INK box of the "t" (advance has wide trailing sidebearing
-    # in this monospace face — position off the ink so "t." reads tight)
-    x0, y0, x1, y1 = draw.textbbox((0, 0), "t", font=font, anchor="ls")
-    gap = round(sq * 0.6)  # ~1 letter-dot between the t's ink and the stop
-    block_w = (x1 - x0) + gap + sq
-    pen = (size - block_w) / 2.0 - x0
-    # vertically centre the "t" ink, then nudge up by 0.035*size (the JS translateY)
-    baseline = (size - (y0 + y1)) / 2.0 - round(size * 0.035)
-    sx = pen + x1 + gap
-    sy = baseline - sq
-    # green full-stop glow — faithful CSS box-shadow: 0 0 (sq*1.1) make@70%
-    # (shadow = the square's shape, gaussian sigma = blur_radius / 2)
-    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).rectangle([sx, sy, sx + sq, sy + sq], fill=MAKE + (179,))
-    glow = glow.filter(ImageFilter.GaussianBlur(sq * 1.1 / 2.0))
-    img = Image.alpha_composite(img, glow)
-    draw = ImageDraw.Draw(img)
-    # the "t" glyph
-    draw.text((pen, baseline), "t", font=font, fill=INK + (255,), anchor="ls")
-    # the crisp green square
-    draw.rectangle([sx, sy, sx + sq, sy + sq], fill=MAKE + (255,))
-    return img
+# Doto's lowercase t on its dot grid (row, column)
+T_DOTS = [(0, 1), (1, 1), (2, 0), (2, 1), (2, 2), (2, 3), (3, 1), (4, 1), (5, 1), (5, 4), (6, 2), (6, 3)]
+PITCH = 68  # grid pitch
+DOT = 54    # dot size: the gap between dots is what reads as LED
+RADIUS = 6  # a hint of rounding so the glass edge catches light
+STOP = 112  # the wordmark's full stop: a 0.16em square
+GAP = 64    # between the t's ink and the stop
 
-PUBLIC = os.path.normpath(os.path.join(HERE, "..", "public"))
-os.makedirs(PUBLIC, exist_ok=True)
-master = render(1024)
-master.save(os.path.join(HERE, "icon-1024.png"))  # full-bleed master (reference)
-# public/icon.png is the PWA generator source (pwa-assets.config.ts) — vite-plugin-pwa
-# derives the favicon / apple-touch / manifest icon set from it at build.
-master.save(os.path.join(PUBLIC, "icon.png"))
-print("written brand/icon-1024.png + public/icon.png (PWA source)")
+# Palette.swift tokens
+INK = 0xECEAE3
+MAKE = 0x22E06B
+BOARD_TOP, BOARD = 0x1B1B20, 0x08080A
+BOARD_DARK_TOP = 0x101014
+
+
+def rgb(h):
+    return ((h >> 16) & 0xFF, (h >> 8) & 0xFF, h & 0xFF)
+
+
+def hexs(h):
+    return "#%06x" % h
+
+
+def color(h):
+    r, g, b = (c / 255 for c in rgb(h))
+    return f"extended-srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"
+
+
+def geometry():
+    t_w = 5 * PITCH - (PITCH - DOT)
+    t_h = 7 * PITCH - (PITCH - DOT)
+    x0 = (SIZE - (t_w + GAP + STOP)) / 2
+    y0 = (SIZE - t_h) / 2 - round(SIZE * 0.035)  # optical nudge up
+    dots = [(x0 + c * PITCH, y0 + r * PITCH, DOT) for r, c in T_DOTS]
+    stop = (x0 + t_w + GAP, y0 + t_h - STOP, STOP)  # sits on the baseline
+    return dots, stop
+
+
+def svg(squares, fill):
+    rects = "".join(
+        f'<rect x="{x:g}" y="{y:g}" width="{s}" height="{s}" rx="{RADIUS}"/>' for x, y, s in squares
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" '
+        f'viewBox="0 0 {SIZE} {SIZE}"><g fill="{fill}">{rects}</g></svg>\n'
+    )
+
+
+def layer(name, image, fill):
+    return {
+        "name": name,
+        "image-name": image,
+        "glass": True,
+        "fill-specializations": [
+            {"value": {"solid": color(fill)}},
+            {"appearance": "tinted", "value": {"solid": "extended-gray:1.00000,1.00000"}},
+        ],
+    }
+
+
+def group(name, lyr, shadow, translucency):
+    return {
+        "name": name,
+        "layers": [lyr],
+        "lighting": "individual",
+        "specular": True,
+        "shadow": shadow,
+        "translucency": {"enabled": translucency > 0, "value": translucency},
+    }
+
+
+def write_icon(dots, stop):
+    assets = os.path.join(ICON, "Assets")
+    os.makedirs(assets, exist_ok=True)
+    with open(os.path.join(assets, "t.svg"), "w") as f:
+        f.write(svg(dots, hexs(INK)))
+    with open(os.path.join(assets, "stop.svg"), "w") as f:
+        f.write(svg([stop], hexs(MAKE)))
+
+    def board(top):
+        return {
+            "linear-gradient": [color(top), color(BOARD)],
+            "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 0.75}},
+        }
+
+    doc = {
+        "fill-specializations": [
+            {"value": board(BOARD_TOP)},
+            {"appearance": "dark", "value": board(BOARD_DARK_TOP)},
+        ],
+        "groups": [
+            # front: the live signal. No glow: the same neutral shadow as the t
+            group("Stop", layer("Stop", "stop.svg", MAKE), {"kind": "neutral", "opacity": 0.5}, 0),
+            group("t", layer("t", "t.svg", INK), {"kind": "neutral", "opacity": 0.5}, 0.15),
+        ],
+        "supported-platforms": {"squares": ["iOS"]},
+    }
+    with open(os.path.join(ICON, "icon.json"), "w") as f:
+        json.dump(doc, f, indent=2)
+        f.write("\n")
+
+
+def flat(dots, stop):
+    # board: vertical gradient, as the icon fill
+    t = np.clip(np.linspace(0, 1, SIZE) / 0.75, 0, 1)[:, None, None]
+    a, b = np.array(rgb(BOARD_TOP), float), np.array(rgb(BOARD), float)
+    px = np.broadcast_to(a * (1 - t) + b * t, (SIZE, SIZE, 3)).round().astype(np.uint8)
+    img = Image.fromarray(np.ascontiguousarray(px), "RGB").convert("RGBA")
+    x, y, s = stop
+    d = ImageDraw.Draw(img)
+    for dx, dy, ds in dots:
+        d.rounded_rectangle([dx, dy, dx + ds, dy + ds], RADIUS, fill=rgb(INK))
+    d.rounded_rectangle([x, y, x + s, y + s], RADIUS, fill=rgb(MAKE))
+    return img.convert("RGB")
+
+
+def main():
+    dots, stop = geometry()
+    write_icon(dots, stop)
+    img = flat(dots, stop)
+    img.save(os.path.join(HERE, "icon-1024.png"), optimize=True)
+    img.save(os.path.join(HERE, "..", "public", "icon.png"), optimize=True)
+    print("written ios AppIcon.icon, brand/icon-1024.png, public/icon.png")
+
+
+if __name__ == "__main__":
+    main()

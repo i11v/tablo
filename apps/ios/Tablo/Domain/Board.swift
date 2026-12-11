@@ -47,9 +47,12 @@ enum Board {
         key == "Metro" ? "Metro" : "nást. \(key)"
     }
 
-    /// The lead is the first departure you can still catch, else the first.
-    static func lead(_ list: [Departure], walk: Int?) -> Departure? {
-        list.first { Tier.reach(inMinutes: $0.inMinutes, walk: walk) != .miss } ?? list.first
+    /// Lead row plus up to `rest` rows after it, strictly in arrival order (the
+    /// list is already sorted). The lead is simply the next departure, never the
+    /// first *catchable* one: a tram you can't make stays above a later one you
+    /// can, and rows don't reshuffle as the walk time drifts. Matches the web.
+    static func split(_ list: [Departure], rest: Int = 8) -> (lead: Departure?, rest: [Departure]) {
+        (list.first, Array(list.dropFirst().prefix(rest)))
     }
 
     /// Platform keys present on a board, letters and numbers in natural order, Metro last.

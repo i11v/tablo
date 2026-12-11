@@ -64,8 +64,8 @@
       "lighting": "individual",
       "specular": true,
       "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.6
+        "kind": "neutral",
+        "opacity": 0.5
       },
       "translucency": {
         "enabled": false,

@@ -18,7 +18,7 @@ import json
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPS = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -117,8 +117,8 @@ def write_icon(dots, stop):
             {"appearance": "dark", "value": board(BOARD_DARK_TOP)},
         ],
         "groups": [
-            # front: the live signal; a green-tinted shadow stands in for its LED glow
-            group("Stop", layer("Stop", "stop.svg", MAKE), {"kind": "layer-color", "opacity": 0.6}, 0),
+            # front: the live signal. No glow: the same neutral shadow as the t
+            group("Stop", layer("Stop", "stop.svg", MAKE), {"kind": "neutral", "opacity": 0.5}, 0),
             group("t", layer("t", "t.svg", INK), {"kind": "neutral", "opacity": 0.5}, 0.15),
         ],
         "supported-platforms": {"squares": ["iOS"]},
@@ -135,9 +135,6 @@ def flat(dots, stop):
     px = np.broadcast_to(a * (1 - t) + b * t, (SIZE, SIZE, 3)).round().astype(np.uint8)
     img = Image.fromarray(np.ascontiguousarray(px), "RGB").convert("RGBA")
     x, y, s = stop
-    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(glow).rectangle([x, y, x + s, y + s], fill=rgb(MAKE) + (120,))
-    img = Image.alpha_composite(img, glow.filter(ImageFilter.GaussianBlur(s * 0.5)))
     d = ImageDraw.Draw(img)
     for dx, dy, ds in dots:
         d.rounded_rectangle([dx, dy, dx + ds, dy + ds], RADIUS, fill=rgb(INK))

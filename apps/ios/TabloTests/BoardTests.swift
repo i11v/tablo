@@ -73,12 +73,16 @@ final class BoardTests: XCTestCase {
         XCTAssertNil(Board.resolve(dep(at: 0, platform: "–"), now: now).platform)
     }
 
-    func testLeadIsFirstCatchable() {
-        let rows = Board.departures([dep("1", at: 60), dep("2", at: 240), dep("3", at: 600)], now: now)
-        XCTAssertEqual(Board.lead(rows, walk: 3)?.route, "2")
-        XCTAssertEqual(Board.lead(rows, walk: 30)?.route, "1")  // nothing catchable: first
-        XCTAssertEqual(Board.lead(rows, walk: nil)?.route, "1")  // neutral is never a miss
-        XCTAssertNil(Board.lead([], walk: 1))
+    func testBoardKeepsArrivalOrder() {
+        // "1" leaves before a 3-min walk gets you there, but still leads: the
+        // board never promotes a later, catchable departure above it.
+        let rows = Board.departures([dep("3", at: 600), dep("1", at: 60), dep("2", at: 240)], now: now)
+        let (lead, rest) = Board.split(rows)
+        XCTAssertEqual(lead?.route, "1")
+        XCTAssertEqual(rest.map(\.route), ["2", "3"])
+        XCTAssertEqual(Board.split(rows, rest: 1).rest.map(\.route), ["2"])
+        XCTAssertNil(Board.split([]).lead)
+        XCTAssertEqual(Board.split([]).rest.count, 0)
     }
 
     func testDepartureIdentity() {

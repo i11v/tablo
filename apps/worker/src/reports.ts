@@ -81,3 +81,168 @@ export const parseReport = (request: Request): Effect.Effect<ParsedReport, Repor
     if (image === undefined) return yield* reject(415, "screenshot must be JPEG or PNG")
     return { payload, screenshot: { bytes, type: image } }
   })
+
+/**
+ * Where reports are kept: the worker's R2 bucket, structurally (so tests can
+ * pass a Map-backed fake). Each report is `reports/<id>/report.json`, plus
+ * `reports/<id>/screenshot.jpg|png` when it came with one.
+ */
+export interface ReportBucket {
+  put(
+    key: string,
+    value: string | Uint8Array,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>
+  get(key: string): Promise<{
+    arrayBuffer(): Promise<ArrayBuffer>
+    httpMetadata?: { contentType?: string }
+  } | null>
+  list(options: { prefix: string; delimiter: string; cursor?: string }): Promise<{
+    delimitedPrefixes: string[]
+    truncated: boolean
+    cursor?: string
+  }>
+}
+
+/** What `reports/<id>/report.json` holds. */
+export interface StoredReport {
+  readonly id: string
+  readonly receivedAt: string
+  /** `screenshot.jpg` / `screenshot.png` next to report.json, or null. */
+  readonly screenshot: string | null
+  readonly note: string
+  readonly context: BugReportPayload["context"]
+}
+
+/** `20261225T214000Z-1a2b3c4d`: sorts by arrival, unguessable enough to not collide. */
+export const reportId = (
+  now: Date,
+  random: Uint8Array = crypto.getRandomValues(new Uint8Array(4)),
+) =>
+  now
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d+Z$/, "Z") +
+  "-" +
+  [...random].map((b) => b.toString(16).padStart(2, "0")).join("")
+
+const ID = /^\d{8}T\d{6}Z-[0-9a-f]{8}$/
+
+export const storeReport = (bucket: ReportBucket, report: ParsedReport, now = new Date()) =>
+  Effect.promise(async () => {
+    const id = reportId(now)
+    const screenshot = report.screenshot
+      ? `screenshot.${report.screenshot.type === "image/png" ? "png" : "jpg"}`
+      : null
+    if (report.screenshot && screenshot) {
+      await bucket.put(`reports/${id}/${screenshot}`, report.screenshot.bytes, {
+        httpMetadata: { contentType: report.screenshot.type },
+      })
+    }
+    const stored: StoredReport = {
+      id,
+      receivedAt: now.toISOString(),
+      screenshot,
+      note: report.payload.note,
+      context: report.payload.context,
+    }
+    // report.json last: a listed report always has its screenshot in place
+    await bucket.put(`reports/${id}/report.json`, JSON.stringify(stored, null, 2), {
+      httpMetadata: { contentType: "application/json" },
+    })
+    return id
+  })
+
+/** Every report id, newest first. */
+export const listReports = (bucket: ReportBucket) =>
+  Effect.promise(async () => {
+    const ids: string[] = []
+    let cursor: string | undefined
+    do {
+      const page = await bucket.list({
+        prefix: "reports/",
+        delimiter: "/",
+        ...(cursor ? { cursor } : {}),
+      })
+      for (const prefix of page.delimitedPrefixes) ids.push(prefix.slice("reports/".length, -1))
+      cursor = page.truncated ? page.cursor : undefined
+    } while (cursor)
+    return ids
+      .filter((id) => ID.test(id))
+      .sort()
+      .reverse()
+  })
+
+/** Constant-time string comparison, for the read token. */
+const sameSecret = (a: string, b: string) => {
+  const x = new TextEncoder().encode(a)
+  const y = new TextEncoder().encode(b)
+  let diff = x.length ^ y.length
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0)
+  return diff === 0
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  })
+
+/**
+ * `/api/reports`, `/api/reports/:id`, `/api/reports/:id/screenshot`.
+ *
+ * Anyone may POST a report (the app has no accounts). Reading takes
+ * `Authorization: Bearer <TABLO_REPORTS_TOKEN>`; with no token configured,
+ * reports can be filed but not read back over HTTP.
+ */
+export const handleReports = (
+  request: Request,
+  bucket: ReportBucket,
+  readToken: string | undefined,
+  now: () => Date = () => new Date(),
+): Effect.Effect<Response> =>
+  Effect.gen(function* () {
+    const path = new URL(request.url).pathname.replace(/\/+$/, "")
+    const [, , , id, part, ...rest] = path.split("/") // "", "api", "reports", id?, part?
+
+    if (request.method === "POST" && id === undefined) {
+      return yield* parseReport(request).pipe(
+        Effect.flatMap((report) => storeReport(bucket, report, now())),
+        Effect.map((stored) => json({ id: stored }, 201)),
+        Effect.catchTag("ReportRejected", (e) =>
+          Effect.succeed(json({ reason: e.reason }, e.status)),
+        ),
+      )
+    }
+    if (request.method !== "GET") return json({ reason: "method not allowed" }, 405)
+
+    const auth = request.headers.get("authorization") ?? ""
+    const given = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : ""
+    if (readToken === undefined || readToken.length === 0) return json({ reason: "not found" }, 404)
+    if (!sameSecret(given, readToken)) return json({ reason: "unauthorized" }, 401)
+
+    if (id === undefined) return json({ reports: yield* listReports(bucket) })
+    if (!ID.test(id) || rest.length > 0) return json({ reason: "not found" }, 404)
+
+    const report = yield* Effect.promise(() => bucket.get(`reports/${id}/report.json`))
+    if (report === null) return json({ reason: "not found" }, 404)
+    if (part === undefined) {
+      return new Response(yield* Effect.promise(() => report.arrayBuffer()), {
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      })
+    }
+    if (part !== "screenshot") return json({ reason: "not found" }, 404)
+    const stored = JSON.parse(
+      new TextDecoder().decode(yield* Effect.promise(() => report.arrayBuffer())),
+    ) as StoredReport
+    const image = stored.screenshot
+      ? yield* Effect.promise(() => bucket.get(`reports/${id}/${stored.screenshot}`))
+      : null
+    if (image === null) return json({ reason: "no screenshot" }, 404)
+    return new Response(yield* Effect.promise(() => image.arrayBuffer()), {
+      headers: {
+        "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
+        "cache-control": "no-store",
+      },
+    })
+  })

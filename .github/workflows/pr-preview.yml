@@ -53,6 +53,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GOLEMIO_API_TOKEN: ${{ secrets.GOLEMIO_API_TOKEN }}
           HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}   # optional: worker traces + logs
+          TABLO_REPORTS_TOKEN: ${{ secrets.TABLO_REPORTS_TOKEN }}   # optional: reading bug reports back (bun run reports)
       - name: Smoke test (/api/health serves this commit)
         env:
           URL: https://tablo-pr-${{ github.event.pull_request.number }}.${{ vars.CF_WORKERS_SUBDOMAIN }}.workers.dev

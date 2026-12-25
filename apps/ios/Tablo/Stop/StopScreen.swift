@@ -5,6 +5,7 @@ import SwiftUI
 /// filter, a recentre button riding the sheet, and the departures sheet.
 struct StopScreen: View {
     @State private var model = StopModel()
+    @State private var reporter = BugReporter()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -25,7 +26,11 @@ struct StopScreen: View {
         }
         .animation(.easeOut(duration: 0.15), value: model.searchOpen)
         .background(Palette.bg)
-        .onAppear { model.setActive(true) }
+        .bugReporting(reporter)
+        .onAppear {
+            model.setActive(true)
+            reporter.screen = { [model] in model.reportScreen }
+        }
         .onChange(of: scenePhase) { _, phase in
             // pause the socket, location and polling in the background; .inactive is a passing state
             switch phase {

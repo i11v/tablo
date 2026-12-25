@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import * as Alchemy from "alchemy"
 import * as Cloudflare from "@alchemy.run/cloudflare"
-import { Config, Effect, Layer, Redacted } from "effect"
+import { Config, Effect, Layer, Option, Redacted } from "effect"
 import * as HttpServerRequest from "effect/http/HttpServerRequest"
 import * as HttpServerError from "effect/http/HttpServerError"
 import * as HttpServerResponse from "effect/http/HttpServerResponse"
@@ -10,6 +10,7 @@ import { apiLayer } from "./api.ts"
 import { ClientSession } from "./do/session.ts"
 import { GolemioGateway } from "./do/gateway.ts"
 import { makeTripPlans, TripBucketLoadError } from "./gtfs/plans.ts"
+import { handleReports, type ReportBucket } from "./reports.ts"
 import { resolveWorkerStage, workerDomain, workerName } from "./workerName.ts"
 
 export { ClientSession, GolemioGateway }
@@ -71,6 +72,14 @@ const telemetry = HONEYCOMB_API_KEY
     })()
   : Layer.empty
 
+// Bug reports from the app (screenshot + note + app state), kept privately in
+// R2 and read back with TABLO_REPORTS_TOKEN (see reports.ts and
+// scripts/reports.ts). Each stage gets its own bucket; a preview's is emptied
+// when the preview is destroyed, production's never is.
+export const ReportsBucket = Cloudflare.R2.Bucket("Reports", {
+  forceDestroy: WORKER_STAGE !== "production",
+})
+
 export default class Server extends Cloudflare.Worker<Server>()(
   "Server",
   {
@@ -127,6 +136,12 @@ export default class Server extends Cloudflare.Worker<Server>()(
         catch: (cause) => new TripBucketLoadError({ path, cause }),
       }),
     )
+    const reports = yield* Cloudflare.R2.ReadWriteBucket(ReportsBucket)
+    // optional: without it reports are filed but can't be read back over HTTP
+    const reportsToken = yield* Config.Redacted("TABLO_REPORTS_TOKEN").pipe(
+      Config.option,
+      Effect.orDie,
+    )
     const apiHandler = yield* HttpRouter.toHttpEffect(
       apiLayer(version, () => gateways.getByName("singleton"), plans),
     )
@@ -149,6 +164,13 @@ export default class Server extends Cloudflare.Worker<Server>()(
             return HttpServerResponse.text("missing session id", { status: 400 })
           }
           return yield* sessions.getByName(session).fetch(req)
+        }
+        if (url.pathname === "/api/reports" || url.pathname.startsWith("/api/reports/")) {
+          const bucket = (yield* reports.raw) as unknown as ReportBucket
+          const token = Option.getOrUndefined(Option.map(reportsToken, Redacted.value))
+          return HttpServerResponse.fromWeb(
+            yield* handleReports(req.source as Request, bucket, token),
+          )
         }
         if (url.pathname.startsWith("/api/")) {
           // HttpApi rejects malformed input (a bad bbox or trip id) by dying
@@ -201,7 +223,7 @@ export default class Server extends Cloudflare.Worker<Server>()(
         })
       }),
     }
-  }).pipe(Effect.provide(telemetry)),
+  }).pipe(Effect.provide(Layer.merge(Cloudflare.R2.ReadWriteBucketBinding, telemetry))),
 ) {}
 
 interface AssetsFetcher {

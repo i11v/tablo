@@ -49,7 +49,9 @@ plain 200 isn't enough — the previous build's health endpoint also answers 200
 - `CLOUDFLARE_API_TOKEN` — needs **Workers** edit **and Secrets Store** (Read+Edit)
   scope, because state lives in `Cloudflare.state()` (an encryption key in
   Secrets Store). Without the Secrets Store scope the deploy can't read/write
-  its state store and fails.
+  its state store and fails. It also needs **Workers R2 Storage** edit: each
+  stage has an R2 bucket for bug reports (`ReportsBucket` in
+  `apps/worker/src/index.ts`).
 - `CLOUDFLARE_ACCOUNT_ID`
 - `GOLEMIO_API_TOKEN` — the Prague transit (Golemio) API key the worker needs at
   runtime.
@@ -60,6 +62,11 @@ plain 200 isn't enough — the previous build's health endpoint also answers 200
   `GOLEMIO_API_TOKEN`: baked into the worker as a secret at deploy time, so
   setting or rotating it takes a redeploy. Previews get it too, tagged with
   `alchemy.stage = pr-<N>`.
+- `TABLO_REPORTS_TOKEN` (optional) — the bearer token for reading bug reports
+  back (`GET /api/reports…`, `bun run reports`). Any long random string, e.g.
+  `openssl rand -hex 32`; keep a copy in `~/.config/tablo/reports-token` where you
+  read reports. Without it, the app can still file reports but nothing can read
+  them over HTTP. Bound like `GOLEMIO_API_TOKEN` (a redeploy picks up a change).
 
 **Variable:**
 - `CF_WORKERS_SUBDOMAIN = i11v` — the account's workers.dev subdomain. Only used

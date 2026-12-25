@@ -1,0 +1,13 @@
+{
+  "note": "",
+  "context": {
+    "takenAt": "2026-12-25T21:40:00Z",
+    "appVersion": "0.1.0",
+    "appBuild": "1",
+    "os": "iOS 26.1",
+    "device": "iPhone15,2",
+    "locale": "en_CZ",
+    "appearance": "light",
+    "apiBase": "https://tablo.run"
+  }
+}

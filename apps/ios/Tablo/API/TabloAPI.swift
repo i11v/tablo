@@ -123,6 +123,39 @@ struct TabloAPI: Sendable {
         try await get(LiveVehicles.self, path: "/api/vehicles", query: [URLQueryItem(name: "bbox", value: box.query)], parent: parent).vehicles
     }
 
+    // MARK: Bug reports
+
+    /// POST /api/reports, multipart: the `report` JSON and an optional `screenshot` JPEG.
+    func sendReport(_ report: BugReport, parent: Span? = nil) async throws {
+        let route = "/api/reports"
+        let url = base.appending(path: route)
+        let form = try report.form()
+        let body = form.finished
+        let span = Telemetry.span("POST \(route)", parent: parent, kind: .client, attributes: [
+            "http.request.method": .string("POST"),
+            "http.route": .string(route),
+            "url.full": .string(url.absoluteString),
+            "server.address": .string(url.host ?? ""),
+            "http.request.body.size": .int(body.count),
+        ])
+        defer { span.end() }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 60
+        request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        for (name, value) in Telemetry.headers(for: span) { request.setValue(value, forHTTPHeaderField: name) }
+        do {
+            let (_, response) = try await session.upload(for: request, from: body)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            span.setAttribute(key: "http.response.status_code", value: status)
+            guard (200 ..< 300).contains(status) else { throw status == 404 ? APIError.notFound : APIError.status(status) }
+        } catch {
+            span.fail(error)
+            throw error
+        }
+    }
+
     // MARK: Plumbing
 
     private static func escape(_ id: String) -> String {

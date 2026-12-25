@@ -1,3 +1,4 @@
+Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
 Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
 Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 

@@ -35,7 +35,7 @@ const toDeparture = (d: PidDeparture): Departure | null => {
   const scheduled = d.departure_timestamp.scheduled ?? d.departure_timestamp.predicted
   if (scheduled === null) return null
   // Validate every timestamp we ship, not just the effective one — an
-  // unparseable string NaNs the sort comparator (here and in the web client)
+  // unparseable string NaNs the sort comparator (here and in the app)
   // and scrambles board ordering. A garbage scheduled drops the row; a
   // garbage predicted degrades to schedule-only.
   if (!Number.isFinite(Date.parse(scheduled))) return null

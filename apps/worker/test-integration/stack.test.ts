@@ -94,9 +94,9 @@ test("subscribe over ws yields a decodable DeparturesUpdate", async () => {
 })
 
 test("serves a trip plan from the deployed GTFS buckets, without Golemio", async () => {
-  // Needs `bun run build:index && bun run build:web` first; with the dummy
+  // Needs `bun run build:index` first; with the dummy
   // Golemio token any plan that comes back can only have come from the assets.
-  const dir = "apps/web/dist" + TRIP_BUCKET_DIR
+  const dir = "apps/worker/public" + TRIP_BUCKET_DIR
   const file = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".json")) : undefined
   if (file === undefined) return
   const bucket = JSON.parse(readFileSync(dir + "/" + file, "utf8")) as TripBucketV1

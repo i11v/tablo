@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "vitest"],
   "categories": {
     "correctness": "error"
   },
@@ -10,7 +10,6 @@
     "es2024": true
   },
   "ignorePatterns": [
-    "**/routeTree.gen.ts",
     "**/dist/",
     "**/public/data/"
   ]

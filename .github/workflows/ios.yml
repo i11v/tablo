@@ -1,7 +1,7 @@
 name: iOS
 
 # Builds the native app (apps/ios/) and runs TabloTests on a simulator. The app
-# builds from apps/ios/ alone (XcodeGen project.yml + Swift sources), so web- and
+# builds from apps/ios/ alone (XcodeGen project.yml + Swift sources), so
 # worker-only changes skip the macOS runner.
 #
 # Deliberately NOT filtered on packages/contract/**: what TabloTests read of

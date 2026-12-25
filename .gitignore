@@ -12,5 +12,4 @@ dist/
 
 .alchemy/
 .cache/
-apps/web/dist/
-apps/web/public/data/
+apps/worker/public/data/

@@ -11,8 +11,8 @@ groups, so the system gives them depth, specular edges and a shadow, and
 derives the dark, clear and tinted looks. Xcode also renders flat fallbacks
 from it for iOS 18-25.
 
-The PWA can't use `.icon`, so this also writes a flat render of the same
-geometry to `public/icon.png` (the vite-plugin-pwa source) and `icon-1024.png`.
+It also writes a flat render of the same geometry to `icon-1024.png`, for
+reference and for places that need a plain PNG.
 Open `AppIcon.icon` in Icon Composer to preview or tweak the glass."""
 import json
 import os
@@ -147,8 +147,7 @@ def main():
     write_icon(dots, stop)
     img = flat(dots, stop)
     img.save(os.path.join(HERE, "icon-1024.png"), optimize=True)
-    img.save(os.path.join(HERE, "..", "public", "icon.png"), optimize=True)
-    print("written ios AppIcon.icon, brand/icon-1024.png, public/icon.png")
+    print("written ios AppIcon.icon, brand/icon-1024.png")
 
 
 if __name__ == "__main__":

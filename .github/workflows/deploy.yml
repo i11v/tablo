@@ -38,8 +38,6 @@ jobs:
           key: gtfs-${{ github.run_id }}   # always save this run's fresh copy…
           restore-keys: gtfs-              # …and restore the most recent prior one
       - run: bun run build:index   # public GTFS download, no token needed
-      - run: bun run build:web
-      - run: bun run verify:pwa
       - name: Require CF_WORKERS_SUBDOMAIN
         env: { CF_WORKERS_SUBDOMAIN: "${{ vars.CF_WORKERS_SUBDOMAIN }}" }
         run: |

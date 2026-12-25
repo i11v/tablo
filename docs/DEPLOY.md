@@ -4,8 +4,10 @@ CI-owned [Alchemy](https://github.com/alchemy-run/alchemy) deploys to Cloudflare
 Everything specific to deploying tablo is below.
 
 A deploy ships the **backend** (the worker: HTTP API, `/api/ws`, Durable
-Objects) and the **web client** it serves as static assets — nothing else. The
-iOS app (`apps/ios/`), the primary client, isn't deployed: it's built and installed
+Objects, and the GTFS stop index and trip plans it serves as static assets) —
+nothing else. There is no web client any more: `/` is a static landing page
+(`apps/worker/public/index.html`, "coming soon to the App Store"), and `/sw.js` retires the old PWA's service
+worker in browsers that installed it. The iOS app (`apps/ios/`), the primary client, isn't deployed: it's built and installed
 from Xcode (see [`apps/ios/README.md`](../apps/ios/README.md)) and has its own CI
 workflow, `.github/workflows/ios.yml` (`xcodegen generate` + `xcodebuild test`
 on changes under `apps/ios/`). Neither deploy workflow builds it. It does run on the
@@ -38,8 +40,8 @@ production (idempotent; docs-only merges re-upload the same bundle).
 
 Each CI run, before deploying:
 `bun install --frozen-lockfile` → `lint` → `fmt:check` → `typecheck` → `test`
-→ build the GTFS stop index (`build:index`) → build the web app (`build:web`) →
-`verify:pwa` → deploy → **smoke test**. The smoke test polls `/api/health` for
+→ build the GTFS stop index and trip plans (`build:index`) → deploy → **smoke
+test**. The smoke test polls `/api/health` for
 up to ~72 s and fails unless it reports the exact commit SHA just deployed (a
 plain 200 isn't enough — the previous build's health endpoint also answers 200).
 
@@ -69,16 +71,16 @@ plain 200 isn't enough — the previous build's health endpoint also answers 200
 ## The stop index (`build:index`)
 
 `build:index` downloads the public Prague GTFS feed (~48 MB, `data.pid.cz`, **no
-token**) and writes a hashed stop index into `apps/web/public/data/`, which
+token**) and writes a hashed stop index into `apps/worker/public/data/`, which
 is **gitignored** — it's a build artifact, never committed, regenerated every
 deploy. CI caches the feed (`actions/cache`) so a `data.pid.cz` outage can't
-block a deploy. Both clients load it through `/data/stops-manifest.json`, which
+block a deploy. The iOS app loads it through `/data/stops-manifest.json`, which
 points at the current hashed file.
 
 ## Trip plans (also `build:index`)
 
 The same script builds every trip's plan (stops, times, shape) from the feed into
-`apps/web/public/data/trips/v1/<route>.json`, one file per route prefix of the
+`apps/worker/public/data/trips/v1/<route>.json`, one file per route prefix of the
 trip id (~900 files, ~160 MB, ~2.3 GB peak RAM, a few seconds). They ship as
 static assets; `GET /api/trips/:tripId` reads them through the `ASSETS` binding
 and never calls Golemio: an id the deployed feed lacks is a 404. The feed
@@ -195,7 +197,7 @@ the secret binding works end-to-end.
 ## Local development
 
 - `bun run dev` (= `alchemy dev`). Static-asset serving is broken in local dev
-  (upstream Cloudflare-runtime bug) — use a `vite dev` proxy for SPA work; prod
+  (upstream Cloudflare-runtime bug), so `/data/*` doesn't serve locally; prod
   is unaffected.
 - Local runtime secret: `GOLEMIO_API_TOKEN` in `.env` (gitignored).
 - To reset local dev state, **don't** `alchemy destroy` (it hits the real

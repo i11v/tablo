@@ -1,7 +1,6 @@
 # tablo for iOS
 
-tablo's **primary client**. The React PWA in `apps/web` is the secondary,
-web client on the same backend.
+tablo's only client (the React PWA was retired in December 2026).
 
 A native SwiftUI + MapKit build of the **Stop prototype** design
 (claude.ai/design project "Map-centered stop page"): a live map of the
@@ -172,7 +171,7 @@ xcrun simctl launch --console-pty booted run.tablo.app -TabloTraceConsole YES
 - **Starting stop.** The first location fix picks the nearest stop (within
   5 km); otherwise the last stop you looked at, else Národní třída. Once you
   pick a stop yourself, location never moves you again that session.
-- **Board.** Ports the web's `departureVM`: canceled and departed (> 30 s)
+- **Board.** Ports the retired web app's `departureVM`: canceled and departed (> 30 s)
   rows drop, countdowns floor to whole minutes on a 1 Hz clock, the lead is the
   first departure you can still catch. Without a location the board goes
   neutral (no verdict pill, no urgency colour).

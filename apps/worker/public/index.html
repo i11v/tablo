@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>tablo. Prague departures, timed against your walk</title>
+    <meta
+      name="description"
+      content="Live Prague departures, timed against your walk to the stop. Soon on the App Store for iPhone."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08080a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="tablo." />
+    <meta
+      property="og:description"
+      content="Live Prague departures, timed against your walk to the stop. Soon on the App Store."
+    />
+    <meta property="og:image" content="https://tablo.run/icon-384.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/fonts/hanken-grotesk.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/sofia-sans-extra-condensed.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      /* Sofia Sans Extra Condensed for headings, Hanken Grotesk for text and
+         Doto for the wordmark; the last two are the iOS app's fonts. Subset,
+         all OFL; see /fonts/OFL.txt. */
+      @font-face {
+        font-family: "Sofia Sans Extra Condensed";
+        src: url("/fonts/sofia-sans-extra-condensed.woff2") format("woff2");
+        font-weight: 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Doto";
+        src: url("/fonts/doto.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+
+      /* The app's tokens (Palette.swift): warm paper by day, the LED board by
+         night. Follows the system, like the app; so do the screenshots. */
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f0ea;
+        --glow: #fbfaf6;
+        --ink: #19181b;
+        --ink-2: #5c5960;
+        --line: #cfcabf;
+        --pill: #19181b;
+        --pill-ink: #f6f4ee;
+        --make: #0d8442;
+        --run: #a65c00;
+        --miss: #cc1d33;
+        --display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+        --bezel: #19181b;
+        --bezel-edge: transparent;
+        --veil: rgba(242, 240, 234, 0.68);
+        --shadow: 0 40px 90px -36px rgba(60, 48, 30, 0.5);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #08080a;
+          --glow: #121216;
+          --ink: #eceae3;
+          --ink-2: #a09a8f;
+          --line: #3a3a44;
+          --pill: #e9e7e0;
+          --pill-ink: #0a0a0a;
+          --make: #22e06b;
+          --run: #ffb02e;
+          --miss: #ff3b4e;
+          --bezel: #1b1b20;
+          --bezel-edge: #3a3a44;
+          --veil: rgba(8, 8, 10, 0.62);
+          --shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          18px/1.45 "Hanken Grotesk",
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      p,
+      ol {
+        margin: 0;
+        padding: 0;
+      }
+
+      .wordmark {
+        font-family: "Doto", ui-monospace, monospace;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .wordmark i {
+        display: inline-block;
+        width: 0.16em;
+        height: 0.16em;
+        margin-left: 0.06em;
+        background: var(--make);
+      }
+      .soon {
+        display: inline-block;
+        padding: 13px 22px;
+        border-radius: 13px;
+        background: var(--pill);
+        color: var(--pill-ink);
+        font-weight: 650;
+      }
+
+      .hero {
+        min-height: 56vh;
+        min-height: 56svh;
+        padding: 30px 24px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: radial-gradient(90% 100% at 50% 0%, var(--glow), var(--bg)) no-repeat;
+      }
+      .hero .wordmark {
+        font-size: 34px;
+      }
+      .hero h1 {
+        margin: auto 0 20px;
+        padding-top: 28px;
+        font: 800 min(17.4vw, 104px) / 0.86 var(--display);
+        letter-spacing: -0.012em;
+        text-wrap: balance;
+      }
+      .hero h1 span {
+        display: block;
+      }
+      .hero p {
+        margin-bottom: 26px;
+        font-size: clamp(19px, 1.75vw, 26px);
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        color: var(--ink-2);
+        text-wrap: balance;
+      }
+      .hero .soon {
+        margin-bottom: auto;
+      }
+
+      /* ── the tour. Without JS: the phone, then the captions as a list. ── */
+      .stage {
+        padding: 40px 24px;
+      }
+      .phone {
+        position: relative;
+        width: min(78vw, 340px);
+        margin: 0 auto;
+        padding: 2.6%;
+        padding: min(2vw, 9px);
+        border-radius: 52px;
+        background: var(--bezel);
+        box-shadow:
+          0 0 0 1px var(--bezel-edge),
+          var(--shadow);
+      }
+      .screen {
+        position: relative;
+        aspect-ratio: 1206 / 2622;
+        overflow: hidden;
+        border-radius: 43px;
+      }
+      .screen picture,
+      .screen img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      /* simulator screenshots don't always include it */
+      .island {
+        position: absolute;
+        left: 34.4%;
+        top: 1.6%;
+        width: 31.2%;
+        height: 4.2%;
+        border-radius: 99px;
+        background: #000;
+      }
+      .screen picture + picture,
+      .spot,
+      .leader {
+        opacity: 0;
+      }
+      .steps {
+        list-style: none;
+        max-width: 340px;
+        margin: 40px auto 0;
+        display: grid;
+        gap: 28px;
+      }
+      .steps h2 {
+        margin-bottom: 14px;
+        font: 800 clamp(50px, 5.2vw, 92px) / 0.86 var(--display);
+        letter-spacing: -0.008em;
+        text-wrap: balance;
+      }
+      .steps p {
+        font-size: clamp(18px, 1.45vw, 23px);
+        line-height: 1.36;
+        letter-spacing: -0.006em;
+        text-wrap: balance;
+        color: var(--ink-2);
+      }
+
+      /* With JS the stage pins, and the script places everything on it. */
+      .js .stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        padding: 0;
+        overflow: hidden;
+      }
+      .js .phone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        padding: 0;
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .js .screen {
+        position: absolute;
+        aspect-ratio: auto;
+      }
+      .spot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border: 2px solid var(--ink);
+        box-shadow: 0 0 0 2000px var(--veil);
+      }
+      .leader {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 2px;
+        background: var(--ink);
+      }
+      .js .steps {
+        display: block;
+        max-width: none;
+        margin: 0;
+      }
+      .js .steps li {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--cap, 300px);
+        opacity: 0;
+      }
+      .js .steps li.left {
+        text-align: right;
+      }
+      .js .narrow .steps {
+        position: absolute;
+        inset: auto 0 0;
+        height: 33%;
+        background: linear-gradient(transparent, var(--bg) 17%);
+      }
+      .js .narrow .steps li {
+        left: 24px;
+        right: 24px;
+        top: 22%;
+        width: auto;
+        text-align: center;
+      }
+      .js .narrow .steps h2 {
+        margin-bottom: 10px;
+      }
+      /* the verdicts wear their own colours, as in the app */
+      .miss {
+        color: var(--miss);
+      }
+      .run {
+        color: var(--run);
+      }
+      .make {
+        color: var(--make);
+      }
+
+      .end {
+        padding: 90px 24px 110px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 30px;
+        text-align: center;
+      }
+      .end h2 {
+        font: 800 min(17.4vw, 150px) / 0.86 var(--display);
+        letter-spacing: -0.012em;
+      }
+      @media (min-width: 760px) {
+        .hero h1 {
+          font-size: min(8.7vw, 19vh, 180px);
+        }
+        .hero h1 span {
+          white-space: nowrap;
+        }
+      }
+      .end img {
+        width: 104px;
+        height: 104px;
+        border-radius: 23px;
+        box-shadow: 0 0 0 1px var(--bezel-edge);
+      }
+      footer {
+        padding: 0 24px 36px;
+        text-align: center;
+        font-size: 14px;
+        color: var(--ink-2);
+      }
+    </style>
+    <script>
+      document.documentElement.classList.add("js")
+    </script>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="wordmark" role="img" aria-label="tablo.">tablo<i></i></div>
+        <h1><span>Everything you need at the stop.</span> <span>Nothing else.</span></h1>
+        <p>Live Prague departures, timed against your walk.</p>
+        <div class="soon">Soon on the App Store</div>
+      </section>
+
+      <section class="tour" aria-label="The app, part by part">
+        <div class="stage">
+          <div class="phone">
+            <div class="screen">
+              <picture>
+                <source srcset="/shots/home-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img
+                  src="/shots/home-light.webp"
+                  width="1206"
+                  height="2622"
+                  alt="tablo at Národní třída: a map with live trams above the departures board, with one missed, one to run for and one to catch"
+                />
+              </picture>
+              <picture>
+                <source srcset="/shots/journey-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img
+                  src="/shots/journey-light.webp"
+                  width="1206"
+                  height="2622"
+                  alt="tablo following tram 22 towards Bílá Hora: its route on the map and its stops below"
+                />
+              </picture>
+              <div class="island"></div>
+              <div class="spot"></div>
+            </div>
+          </div>
+          <div class="leader"></div>
+          <ol class="steps">
+            <li class="right" data-at="0.03 0.081 0.94 0.05">
+              <h2>Your stop, already open</h2>
+              <p>tablo starts at the stop nearest you. Any other is a search away.</p>
+            </li>
+            <li class="left" data-at="0.29 0.254 0.27 0.33">
+              <h2>Trams and buses, live</h2>
+              <p>Every vehicle near the stop, where it is right now.</p>
+            </li>
+            <li class="right" data-at="0.765 0.691 0.212 0.034">
+              <h2>Your walk</h2>
+              <p>Minutes from where you stand to the stop, kept current as you move.</p>
+            </li>
+            <li class="left" data-at="0.012 0.779 0.976 0.215">
+              <h2>
+                <span class="miss">Missed,</span> <span class="run">run</span> or
+                <span class="make">catch</span>
+              </h2>
+              <p>Every countdown is scored against your walk.</p>
+            </li>
+            <li class="right" data-at="0.03 0.17 0.87 0.27" data-shot="1">
+              <h2>Follow yours</h2>
+              <p>Tap a departure and watch it come to your platform.</p>
+            </li>
+            <li class="left" data-at="0.012 0.575 0.976 0.42" data-shot="1">
+              <h2>The whole ride</h2>
+              <p>When it reaches you, every stop after that, and when you get there.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="end">
+        <img src="/icon-384.png" width="104" height="104" alt="" />
+        <h2>Soon on the <br />App Store</h2>
+      </section>
+    </main>
+    <footer>Live data from PID via Golemio.</footer>
+
+    <script>
+      // The tour: scrolling moves a spotlight over a real screen of the app and
+      // brings in the caption for the part it lands on. Each step names its part
+      // as x y width height, in fractions of the screenshot, plus optionally
+      // which screenshot (data-shot) it belongs to.
+      ;(() => {
+        const $ = (s) => document.querySelector(s)
+        const tour = $(".tour")
+        const stage = $(".stage")
+        const phone = $(".phone")
+        const screen = $(".screen")
+        const spot = $(".spot")
+        const leader = $(".leader")
+        const shots = [...document.querySelectorAll(".screen picture")]
+        const steps = [...document.querySelectorAll(".steps li")].map((el) => {
+          const [x, y, w, h] = el.dataset.at.split(" ").map(Number)
+          const left = el.classList.contains("left")
+          return { el, x, y, w, h, left, shot: Number(el.dataset.shot ?? 0) }
+        })
+        const still = matchMedia("(prefers-reduced-motion: reduce)")
+        const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+        const mix = (a, b, t) => a + (b - a) * t
+        const smooth = (t) => t * t * (3 - 2 * t)
+
+        let W, H, narrow, pw, ph, bezel, frames, unit
+
+        // Stops along the way: the whole phone, each part, the whole phone.
+        const measure = () => {
+          W = stage.clientWidth
+          H = stage.clientHeight
+          narrow = W < 860
+          stage.classList.toggle("narrow", narrow)
+          ph = narrow ? Math.min(H * 0.74, W * 1.62) : Math.min(H * 0.86, 880)
+          pw = ph * (1206 / 2622)
+          bezel = pw * 0.028
+          const cap = clamp((W - pw * 1.3) / 2 - 96, 200, 350)
+          stage.style.setProperty("--cap", cap + "px")
+          phone.style.width = pw + bezel * 2 + "px"
+          phone.style.height = ph + bezel * 2 + "px"
+          phone.style.borderRadius = pw * 0.155 + "px"
+          screen.style.inset = bezel + "px"
+          screen.style.borderRadius = pw * 0.13 + "px"
+
+          const cy = narrow ? H * 0.36 : H * 0.5
+          const rest = { s: 1, y: narrow ? H * 0.46 : H * 0.5 }
+          const zoom = still.matches ? 1 : narrow ? 1.16 : 1.3
+          frames = steps.map((p) => {
+            // bring the part towards the middle, without losing the phone's edge
+            const off = (p.y + p.h / 2 - 0.5) * ph * zoom
+            const y = still.matches && !narrow ? H * 0.5 : cy - off
+            return { ...p, s: zoom, cy: y, on: 1 }
+          })
+          const first = { ...frames[0], s: rest.s, cy: rest.y, on: 0 }
+          const last = { ...frames[frames.length - 1], s: rest.s, cy: rest.y, on: 0 }
+          frames = [first, ...frames, last]
+          unit = H * (narrow ? 0.8 : 0.9)
+          tour.style.height = unit * (frames.length - 1) + H + "px"
+        }
+
+        const draw = () => {
+          const at = clamp((scrollY - tour.offsetTop) / unit, 0, frames.length - 1)
+          const i = Math.min(Math.floor(at), frames.length - 2)
+          // rest on every part for a while, then move on
+          let t = smooth(clamp((at - i - 0.25) / 0.5))
+          if (still.matches) t = Math.round(t)
+          const a = frames[i]
+          const b = frames[i + 1]
+          const s = mix(a.s, b.s, t)
+          const cy = mix(a.cy, b.cy, t)
+          const w = pw + bezel * 2
+          const h = ph + bezel * 2
+          phone.style.transform = `translate(${W / 2 - w / 2}px, ${cy - h / 2}px) scale(${s})`
+
+          const r = {}
+          for (const k of ["x", "y", "w", "h"]) r[k] = mix(a[k], b[k], t)
+          const pad = 4
+          spot.style.width = r.w * pw + pad * 2 + "px"
+          spot.style.height = r.h * ph + pad * 2 + "px"
+          spot.style.borderRadius = "14px"
+          spot.style.transform = `translate(${r.x * pw - pad}px, ${r.y * ph - pad}px)`
+          spot.style.opacity = mix(a.on, b.on, t)
+
+          const pos = i + t
+          const shot = mix(a.shot, b.shot, t)
+          shots.forEach((el, n) => {
+            if (n > 0) el.style.opacity = clamp(shot - n + 1)
+          })
+
+          let line = 0
+          steps.forEach((p, n) => {
+            const d = pos - (n + 1)
+            const o = clamp(1 - Math.abs(d) * 2.4)
+            p.el.style.opacity = o
+            if (narrow) {
+              p.el.style.transform = still.matches ? "none" : `translateY(${-d * 40}px)`
+              return
+            }
+            const f = frames[n + 1]
+            const y = f.cy + (p.y + p.h / 2 - 0.5) * ph * f.s
+            const gap = 64
+            const edge = (w / 2) * f.s + gap
+            const cap = p.el.offsetWidth
+            const x = p.left ? W / 2 - edge - cap : W / 2 + edge
+            const top = clamp(
+              y - parseFloat(getComputedStyle(p.el.firstElementChild).lineHeight) / 2,
+              24,
+              H - p.el.offsetHeight - 24,
+            )
+            const drift = still.matches ? 0 : -d * 90
+            p.el.style.transform = `translate(${x}px, ${top + drift}px)`
+            if (o > line) {
+              line = o
+              const part = p.left ? p.x : p.x + p.w
+              const to = W / 2 + ((part - 0.5) * pw + (p.left ? -pad : pad)) * f.s
+              const from = p.left ? W / 2 - edge + 14 : W / 2 + edge - 14
+              const len = Math.abs(to - from) * o
+              leader.style.width = len + "px"
+              leader.style.transform = `translate(${p.left ? to - len : to}px, ${y + drift - 1}px)`
+            }
+          })
+          leader.style.opacity = line
+        }
+
+        let queued = false
+        const queue = () => {
+          if (queued) return
+          queued = true
+          requestAnimationFrame(() => {
+            queued = false
+            draw()
+          })
+        }
+        const reset = () => {
+          measure()
+          draw()
+        }
+        addEventListener("scroll", queue, { passive: true })
+        addEventListener("resize", reset)
+        still.addEventListener("change", reset)
+        document.fonts?.ready.then(reset)
+        reset()
+      })()
+    </script>
+  </body>
+</html>

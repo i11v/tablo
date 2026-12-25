@@ -10,7 +10,7 @@ import { buildIndex } from "./lib/build.ts"
 
 const GTFS_URL = "https://data.pid.cz/PID_GTFS.zip"
 const TMP = ".alchemy/tmp-gtfs"
-const OUT_DIR = "apps/web/public/data"
+const OUT_DIR = "apps/worker/public/data"
 // Last good copy of the feed. CI restores/saves this via actions/cache so a
 // data.pid.cz outage can't block a deploy (stops change rarely; a slightly
 // stale index is strictly better than no hotfix).
@@ -80,7 +80,7 @@ for (const [key, bucket] of buckets) {
   tripCount += Object.keys(bucket.trips).length
   const body = JSON.stringify(bucket)
   bytes += body.length
-  await Bun.write("apps/web/public" + tripBucketPath(key), body)
+  await Bun.write("apps/worker/public" + tripBucketPath(key), body)
 }
 await rm(TMP, { recursive: true, force: true })
 console.log(
@@ -90,6 +90,6 @@ console.log(
     buckets.size +
     " buckets, " +
     Math.round(bytes / 1e6) +
-    " MB -> apps/web/public" +
+    " MB -> apps/worker/public" +
     TRIP_BUCKET_DIR,
 )

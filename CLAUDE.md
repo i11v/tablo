@@ -1,20 +1,24 @@
 # tablo
 
-Personal Prague public-transport departures app. The **primary client is the
-native iOS app** (`apps/ios/`, SwiftUI + MapKit); the React + Vite PWA
-(`apps/web`) is a secondary web client. Both run on one Cloudflare Worker
+Personal Prague public-transport departures app. The client is the **native
+iOS app** (`apps/ios/`, SwiftUI + MapKit). It runs on one Cloudflare Worker
 (static assets + HTTP API + WebSocket + Durable Objects, Golemio upstream),
-deployed with Alchemy V2, backend logic in Effect. Production: https://tablo.run.
+deployed with Alchemy V2, backend logic in Effect. The React PWA (`apps/web`)
+was retired in December 2026. Production: https://tablo.run.
 Dated design docs (historical, web-era) live in `docs/superpowers/`.
 
 ## Repo layout
 
 - `packages/contract` — shared Effect schemas + `HttpApi` definition (the wire contract)
-- `apps/worker` — the Worker: HTTP API, `/api/ws`, Durable Objects, serves the web build
-- `apps/web` — React + Vite PWA, client-side stop selection
-- `scripts/` — GTFS → stop index build (`build:index`), PWA / WebSocket checks
-- `apps/ios/` — the iOS app; XcodeGen project, **not** a Bun workspace package
-- `docs/DEPLOY.md` — CI deploys (backend + web only; never the iOS app)
+- `apps/worker` — the Worker: HTTP API, `/api/ws`, Durable Objects; serves
+  `apps/worker/public/` as static assets (the stop index and trip plans that
+  `build:index` writes to the gitignored `public/data/`, plus the tablo.run
+  landing page, a static `index.html` with its fonts and icons, and the `sw.js`
+  that retires the old PWA)
+- `scripts/` — GTFS → stop index and trip plans (`build:index`), contract checks, phone install
+- `apps/ios/` — the iOS app; XcodeGen project, **not** a Bun workspace package.
+  App icon generator: `apps/ios/brand/gen_icon.py`
+- `docs/DEPLOY.md` — CI deploys (backend only; never the iOS app)
 
 ## iOS app
 

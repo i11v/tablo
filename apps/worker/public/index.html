@@ -2,50 +2,748 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>tablo.</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>tablo. Can you still catch it?</title>
+    <meta
+      name="description"
+      content="Live Prague departures, each one scored against your walk: catch it, run, or let it go. Coming soon to the App Store."
+    />
+    <meta name="theme-color" content="#08080a" />
+    <meta property="og:title" content="tablo. Can you still catch it?" />
+    <meta
+      property="og:description"
+      content="Live Prague departures, scored against your walk. Coming soon to the App Store."
+    />
+    <meta property="og:image" content="https://tablo.run/icon-384.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/doto.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/fonts/hanken-grotesk.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <style>
+      /* Doto (LED numerals + wordmark) and Hanken Grotesk (everything else),
+         subset from the iOS app's fonts. Both OFL; see /fonts/OFL.txt. */
+      @font-face {
+        font-family: "Doto";
+        src: url("/fonts/doto.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+
+      /* Palette.swift tokens (dark: the LED board) */
       :root {
         color-scheme: dark;
+        --bg: #08080a;
+        --card: #0f0f12;
+        --chip: #1b1b20;
+        --edge: #1f1f25;
+        --edge-2: #2e2e36;
+        --ink: #eceae3;
+        --ink-dim: #d8d6cf;
+        --meta: #76767e;
+        --faint: #5e5e66;
+        --chip-ink: #e7e5de;
+        --paper: #e9e7e0;
+        --paper-ink: #0a0a0a;
+        --make: #22e06b;
+        --run: #ffb02e;
+        --miss: #ff3b4e;
+        --on-make: #06210f;
+        --on-run: #2b1c00;
+        --on-miss: #2b060a;
+        --ui: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+        --led: "Doto", ui-monospace, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--bg);
       }
       body {
         margin: 0;
         min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #08080a;
-        color: #eceae3;
-        font:
-          17px/1.5 -apple-system,
-          BlinkMacSystemFont,
-          "Helvetica Neue",
-          sans-serif;
+        background: radial-gradient(120% 70% at 50% 0%, #121216, var(--bg) 70%) no-repeat;
+        color: var(--ink);
+        font-family: var(--ui);
+        font-size: 17px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
-      main {
-        max-width: 28rem;
-        padding: 2rem;
+      a {
+        color: inherit;
+      }
+
+      .wrap {
+        width: min(1120px, 100% - 48px);
+        margin: 0 auto;
+      }
+
+      /* ── wordmark: lowercase Doto + the square full stop (the live signal) ── */
+      .wordmark {
+        font-family: var(--led);
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .wordmark .stop {
+        display: inline-block;
+        width: 0.16em;
+        height: 0.16em;
+        margin-left: 0.06em;
+        background: var(--make);
+        box-shadow: 0 0 0.25em color-mix(in srgb, var(--make) 60%, transparent);
+      }
+
+      header.top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 28px 0;
+      }
+      header.top .wordmark {
+        font-size: 28px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      /* ── hero ── */
+      .hero {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 64px;
+        align-items: center;
+        padding: 56px 0 96px;
+      }
+      .icon {
+        width: 88px;
+        height: 88px;
+        border-radius: 22.5%;
+        display: block;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.06),
+          0 24px 60px -22px rgba(0, 0, 0, 0.8);
+        margin-bottom: 32px;
       }
       h1 {
-        margin: 0 0 0.5rem;
-        font-size: 2rem;
+        margin: 0 0 20px;
+        font-size: clamp(40px, 5.2vw, 64px);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        font-weight: 700;
+        text-wrap: balance;
       }
-      h1 span {
-        color: #22e06b;
+      h1 .soft {
+        color: var(--meta);
       }
-      p {
+      .lede {
+        margin: 0 0 36px;
+        max-width: 30em;
+        font-size: 19px;
+        color: var(--ink-dim);
+        text-wrap: pretty;
+      }
+      .soon {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 22px 14px 18px;
+        border-radius: 14px;
+        background: var(--paper);
+        color: var(--paper-ink);
+        text-decoration: none;
+      }
+      .soon svg {
+        width: 26px;
+        height: 26px;
+        flex: none;
+      }
+      .soon small {
+        display: block;
+        font-size: 12px;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+        opacity: 0.7;
+      }
+      .soon strong {
+        display: block;
+        font-size: 19px;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .soon-note {
+        margin: 14px 0 0;
+        font-size: 14px;
+        color: var(--meta);
+      }
+
+      /* ── the board (a demo of the app's stop card) ── */
+      .device {
+        position: relative;
+        justify-self: center;
+        width: min(100%, 420px);
+      }
+      .device::before {
+        /* the board's glow on the page, like a lit screen */
+        content: "";
+        position: absolute;
+        inset: 10% -10% -6%;
+        background: radial-gradient(
+          50% 50% at 50% 40%,
+          color-mix(in srgb, var(--make) 9%, transparent),
+          transparent 70%
+        );
+        filter: blur(20px);
+        z-index: -1;
+      }
+      .board {
+        background: var(--card);
+        border: 1px solid var(--edge);
+        border-radius: 22px;
+        padding: 22px 22px 8px;
+        box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+      }
+      .board-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .board-head h2 {
         margin: 0;
-        color: #a8a69f;
+        font-size: 26px;
+        line-height: 1.1;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .walk {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--meta);
+        white-space: nowrap;
+      }
+      .walk svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .lead {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 12px;
+        padding: 18px;
+        margin: 0 -4px 6px;
+        border-radius: 14px;
+        background: var(--bg);
+        border: 1px solid var(--edge);
+      }
+      .lead .line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        min-width: 0;
+      }
+      .lead .dest {
+        font-size: 18px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .verdict {
+        display: inline-block;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        transition:
+          background-color 0.4s,
+          color 0.4s;
+      }
+      .make .verdict {
+        background: var(--make);
+        color: var(--on-make);
+      }
+      .run .verdict {
+        background: var(--run);
+        color: var(--on-run);
+      }
+      .miss .verdict {
+        background: var(--miss);
+        color: var(--on-miss);
+      }
+
+      .led {
+        font-family: var(--led);
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        transition:
+          color 0.4s,
+          text-shadow 0.4s;
+      }
+      .led .unit {
+        font-family: var(--ui);
+        font-weight: 600;
+        font-size: max(11px, 0.3em);
+        letter-spacing: 0;
+        margin-left: 0.2em;
+        color: var(--meta);
+        text-shadow: none;
+      }
+      .lead .led {
+        font-size: 64px;
+      }
+      .make .led {
+        color: var(--make);
+        text-shadow: 0 0 14px color-mix(in srgb, var(--make) 47%, transparent);
+      }
+      .run .led {
+        color: var(--run);
+        text-shadow: 0 0 14px color-mix(in srgb, var(--run) 47%, transparent);
+      }
+      .miss .led {
+        color: var(--miss);
+        text-shadow: 0 0 14px color-mix(in srgb, var(--miss) 47%, transparent);
+      }
+
+      .route {
+        flex: none;
+        min-width: 34px;
+        height: 26px;
+        padding: 0 7px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 7px;
+        background: var(--chip);
+        color: var(--chip-ink);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .route.metro {
+        border-radius: 50%;
+        min-width: 26px;
+        padding: 0;
+      }
+
+      .rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .rows li {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        animation: enter 0.5s ease-out both;
+      }
+      .rows li:first-child {
+        border-top: 0;
+      }
+      .rows .dest {
+        color: var(--ink-dim);
+        font-size: 16px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rows .led {
+        font-size: 26px;
+        text-align: right;
+        min-width: 3.2ch;
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+
+      .demo-note {
+        margin: 14px 0 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--faint);
+      }
+
+      /* ── how it reads ── */
+      section.legend {
+        padding: 72px 0;
+        border-top: 1px solid var(--edge);
+      }
+      section h3 {
+        margin: 12px 0 40px;
+        font-size: clamp(30px, 3.6vw, 44px);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+        max-width: 18em;
+        text-wrap: balance;
+      }
+      .verdicts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .verdicts > div {
+        padding: 26px;
+        border-radius: 16px;
+        background: var(--card);
+        border: 1px solid var(--edge);
+      }
+      .verdicts .led {
+        display: block;
+        font-size: 44px;
+        margin-bottom: 18px;
+      }
+      .verdicts h4 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      .verdicts p {
+        margin: 0;
+        color: var(--meta);
+        font-size: 16px;
+      }
+
+      section.features {
+        padding: 72px 0 88px;
+        border-top: 1px solid var(--edge);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 40px;
+      }
+      .grid h4 {
+        margin: 0 0 8px;
+        font-size: 19px;
+      }
+      .grid p {
+        margin: 0;
+        color: var(--meta);
+        font-size: 16px;
+      }
+      .grid svg {
+        width: 28px;
+        height: 28px;
+        margin-bottom: 18px;
+        color: var(--ink-dim);
+      }
+
+      footer {
+        padding: 32px 0 48px;
+        border-top: 1px solid var(--edge);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 32px;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--faint);
+        font-size: 14px;
+      }
+      footer .wordmark {
+        font-size: 20px;
+        color: var(--ink-dim);
+      }
+
+      @media (max-width: 880px) {
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 56px;
+          padding: 24px 0 72px;
+        }
+        .verdicts,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .grid {
+          gap: 32px;
+        }
+      }
+      @media (max-width: 420px) {
+        .wrap {
+          width: calc(100% - 36px);
+        }
+        .board {
+          padding: 18px 16px 6px;
+        }
+        .lead .led {
+          font-size: 54px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .rows li {
+          animation: none;
+        }
+        .led,
+        .verdict {
+          transition: none;
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <h1>tablo<span>.</span></h1>
-      <p>
-        Live Prague departures, scored against your walk. tablo is an iPhone app now; the web
-        version is retired.
-      </p>
-    </main>
+    <div class="wrap">
+      <header class="top">
+        <span class="wordmark" aria-label="tablo.">tablo<span class="stop"></span></span>
+        <span class="eyebrow">Prague · PID</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <img class="icon" src="/icon-384.png" width="88" height="88" alt="tablo app icon" />
+            <h1>Can you still catch it?<br /><span class="soft">Know before you leave.</span></h1>
+            <p class="lede">
+              tablo shows the live departures around you in Prague and scores every one against your
+              walk to the stop. Green, you'll make it. Amber, run. Red, let it go.
+            </p>
+            <div class="soon" role="note">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect
+                  x="6.5"
+                  y="2"
+                  width="11"
+                  height="20"
+                  rx="2.6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <rect x="10" y="4.2" width="4" height="1.3" rx="0.65" fill="currentColor" />
+              </svg>
+              <span>
+                <small>Coming soon to the</small>
+                <strong>App Store</strong>
+              </span>
+            </div>
+            <p class="soon-note">For iPhone.</p>
+          </div>
+
+          <div class="device">
+            <div class="board" role="img" aria-label="An example tablo board for the Anděl stop">
+              <div class="board-head" aria-hidden="true">
+                <h2>Anděl</h2>
+                <span class="walk">
+                  <svg viewBox="0 0 16 16" fill="currentColor">
+                    <circle cx="9" cy="2.4" r="1.6" />
+                    <path
+                      d="M7.2 5.2 9.6 5c.5 0 .9.2 1.1.6l1.1 2.2 1.7.6-.4 1.2-2.2-.7-.6-1.1-.7 2.6 1.8 2 .8 3.3-1.3.3-.7-3-2-2-.8 2.4-2.1 2.7-1-.8 1.9-2.4 1.5-5.6-1 .5-.6 2-1.2-.3.8-2.6z"
+                    />
+                  </svg>
+                  4 min walk
+                </span>
+              </div>
+              <div class="lead make" aria-hidden="true">
+                <div>
+                  <div class="line">
+                    <span class="route" data-route></span>
+                    <span class="dest" data-dest></span>
+                  </div>
+                  <span class="verdict" data-verdict>Catch it</span>
+                </div>
+                <div class="led" data-count></div>
+              </div>
+              <ul class="rows" aria-hidden="true"></ul>
+            </div>
+            <p class="demo-note">A demo board, running fast.</p>
+          </div>
+        </section>
+
+        <section class="legend">
+          <span class="eyebrow">One look, one answer</span>
+          <h3>Every departure, already measured against your walk.</h3>
+          <div class="verdicts">
+            <div class="make">
+              <span class="led">6<span class="unit">min</span></span>
+              <h4>Catch it</h4>
+              <p>You'll make it at a normal walk. No rush.</p>
+            </div>
+            <div class="run">
+              <span class="led">3<span class="unit">min</span></span>
+              <h4>Run</h4>
+              <p>Still possible, if you hurry. Go now.</p>
+            </div>
+            <div class="miss">
+              <span class="led">1<span class="unit">min</span></span>
+              <h4>Missed</h4>
+              <p>It leaves before you get there. Wait for the next one.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="features">
+          <div class="grid">
+            <div>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z" />
+                <circle cx="12" cy="9.5" r="2.5" />
+              </svg>
+              <h4>Starts where you are</h4>
+              <p>
+                Open it and the nearest stop is already on the board, with its platforms on the map.
+              </p>
+            </div>
+            <div>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <rect x="5" y="3" width="14" height="14" rx="3" />
+                <path d="M5 11h14M8.5 20.5 10 17M15.5 20.5 14 17" />
+                <circle cx="9" cy="14" r="0.8" fill="currentColor" />
+                <circle cx="15" cy="14" r="0.8" fill="currentColor" />
+              </svg>
+              <h4>Live vehicles</h4>
+              <p>See where your tram or bus is right now, and follow it along its route.</p>
+            </div>
+            <div>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <h4>Real time, all of Prague</h4>
+              <p>Trams, buses and metro across the PID network, with delays counted in.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span class="wordmark" aria-label="tablo.">tablo<span class="stop"></span></span>
+        <span>Made in Prague. Live data from PID via Golemio.</span>
+      </footer>
+    </div>
+
+    <script>
+      // A demo of the app's board: departures from Anděl count down (at 6×
+      // speed) and are scored against a 4-minute walk, the way the app does it.
+      ;(() => {
+        const WALK = 240 // seconds
+        const SPEED = 6
+        const POOL = [
+          ["9", "Spojovací"],
+          ["B", "Černý Most"],
+          ["10", "Sídliště Řepy"],
+          ["12", "Sídliště Barrandov"],
+          ["9", "Sídliště Řepy"],
+          ["B", "Zličín"],
+          ["10", "Sídliště Ďáblice"],
+        ]
+        const lead = document.querySelector(".lead")
+        const rows = document.querySelector(".rows")
+        let next = 0
+        let deps = []
+        const add = (inSeconds) => {
+          const [route, dest] = POOL[next++ % POOL.length]
+          deps.push({ route, dest, t: inSeconds, el: null })
+        }
+        for (const s of [95, 200, 330, 470, 610, 760]) add(s)
+
+        const verdict = (t) => (t >= WALK ? "make" : t >= WALK * 0.55 ? "run" : "miss")
+        const label = { make: "Catch it", run: "Run", miss: "Missed" }
+        const minutes = (t) => Math.max(0, Math.floor(t / 60))
+        const count = (el, t) => {
+          el.innerHTML = ""
+          el.append(String(minutes(t)))
+          const unit = document.createElement("span")
+          unit.className = "unit"
+          unit.textContent = "min"
+          el.append(unit)
+        }
+        const badge = (el, route) => {
+          el.textContent = route
+          el.classList.toggle("metro", route === "B")
+        }
+
+        const render = () => {
+          // the lead is the first departure you can still catch
+          const first = deps.find((d) => verdict(d.t) !== "miss") ?? deps[0]
+          const v = verdict(first.t)
+          lead.className = "lead " + v
+          badge(lead.querySelector("[data-route]"), first.route)
+          lead.querySelector("[data-dest]").textContent = first.dest
+          lead.querySelector("[data-verdict]").textContent = label[v]
+          count(lead.querySelector("[data-count]"), first.t)
+
+          const rest = deps.filter((d) => d !== first).slice(0, 4)
+          for (const li of [...rows.children]) {
+            if (!rest.some((d) => d.el === li)) li.remove()
+          }
+          rest.forEach((d, i) => {
+            if (!d.el) {
+              d.el = document.createElement("li")
+              const route = document.createElement("span")
+              route.className = "route"
+              badge(route, d.route)
+              const dest = document.createElement("span")
+              dest.className = "dest"
+              dest.textContent = d.dest
+              const led = document.createElement("span")
+              led.className = "led"
+              d.el.append(route, dest, led)
+            }
+            if (rows.children[i] !== d.el) rows.insertBefore(d.el, rows.children[i] ?? null)
+            d.el.className = verdict(d.t)
+            count(d.el.lastChild, d.t)
+          })
+        }
+
+        render()
+        setInterval(() => {
+          for (const d of deps) d.t -= SPEED
+          // departed: drop it, and schedule another behind the last one
+          const gone = deps.filter((d) => d.t < 0).length
+          deps = deps.filter((d) => d.t >= 0)
+          for (let i = 0; i < gone; i++) add(deps[deps.length - 1].t + 90 + Math.random() * 120)
+          render()
+        }, 1000)
+      })()
+    </script>
   </body>
 </html>

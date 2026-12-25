@@ -84,8 +84,8 @@ export default class Server extends Cloudflare.Worker<Server>()(
     assets: {
       // Static files only: the GTFS stop index and trip plans that
       // build:index writes under data/ (read by the iOS app and by
-      // makeTripPlans below), a one-paragraph index.html for anyone opening
-      // tablo.run, and the sw.js that retires the old web app's service
+      // makeTripPlans below), the static landing page for tablo.run
+      // (index.html, fonts/, icons), and the sw.js that retires the old web app's service
       // worker. Misses are plain 404s, never an HTML fallback, so a stale
       // hashed /data file can't come back as a 200.
       directory: "./apps/worker/public",

@@ -12,8 +12,9 @@ Dated design docs (historical, web-era) live in `docs/superpowers/`.
 - `packages/contract` — shared Effect schemas + `HttpApi` definition (the wire contract)
 - `apps/worker` — the Worker: HTTP API, `/api/ws`, Durable Objects; serves
   `apps/worker/public/` as static assets (the stop index and trip plans that
-  `build:index` writes to the gitignored `public/data/`, plus a placeholder
-  `index.html` and the `sw.js` that retires the old PWA)
+  `build:index` writes to the gitignored `public/data/`, plus the tablo.run
+  landing page, a static `index.html` with its fonts and icons, and the `sw.js`
+  that retires the old PWA)
 - `scripts/` — GTFS → stop index and trip plans (`build:index`), contract checks, phone install
 - `apps/ios/` — the iOS app; XcodeGen project, **not** a Bun workspace package.
   App icon generator: `apps/ios/brand/gen_icon.py`

@@ -5,8 +5,8 @@ Everything specific to deploying tablo is below.
 
 A deploy ships the **backend** (the worker: HTTP API, `/api/ws`, Durable
 Objects, and the GTFS stop index and trip plans it serves as static assets) —
-nothing else. There is no web client any more: `/` is a one-paragraph page
-saying tablo is an iPhone app, and `/sw.js` retires the old PWA's service
+nothing else. There is no web client any more: `/` is a static landing page
+(`apps/worker/public/index.html`, "coming soon to the App Store"), and `/sw.js` retires the old PWA's service
 worker in browsers that installed it. The iOS app (`apps/ios/`), the primary client, isn't deployed: it's built and installed
 from Xcode (see [`apps/ios/README.md`](../apps/ios/README.md)) and has its own CI
 workflow, `.github/workflows/ios.yml` (`xcodegen generate` + `xcodebuild test`

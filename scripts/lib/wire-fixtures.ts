@@ -10,6 +10,7 @@
  */
 import { Schema } from "effect"
 import {
+  BugReportPayload,
   ClientMessage,
   LiveVehicles,
   ServerMessage,
@@ -97,6 +98,48 @@ export const fixtures: readonly Fixture[] = [
   }),
 
   fixture("ws-unsubscribe", ["WS /api/ws client"], ClientMessage, { _tag: "Unsubscribe" }),
+
+  fixture("report", ["POST /api/reports report"], BugReportPayload, {
+    note: "Tram 22 isn't on the board",
+    context: {
+      takenAt: "2026-12-25T21:40:00Z",
+      appVersion: "0.1.0",
+      appBuild: "1",
+      os: "iOS 26.1",
+      device: "iPhone15,2",
+      locale: "en_CZ",
+      appearance: "dark",
+      apiBase: "https://tablo.run",
+      sessionId: "5d7c2a1e0b9f4e6a8c3d1f2b7a9e0c4d",
+      traceId: "0af7651916cd43dd8448eb211c80319c",
+      screen: {
+        stopKey: "539",
+        stopName: "Národní třída",
+        isNearest: true,
+        modes: ["tram", "bus"],
+        platform: "all",
+        feed: "live",
+        searchOpen: false,
+        followTrip: "22_1234_251225",
+        followRoute: "22 → Bílá Hora",
+        hasLocation: true,
+      },
+    },
+  }),
+
+  fixture("report-minimal", ["POST /api/reports report"], BugReportPayload, {
+    note: "",
+    context: {
+      takenAt: "2026-12-25T21:40:00Z",
+      appVersion: "0.1.0",
+      appBuild: "1",
+      os: "iOS 26.1",
+      device: "iPhone15,2",
+      locale: "en_CZ",
+      appearance: "light",
+      apiBase: "https://tablo.run",
+    },
+  }),
 
   fixture("ws-departures-update", ["WS /api/ws server"], ServerMessage, {
     _tag: "DeparturesUpdate",

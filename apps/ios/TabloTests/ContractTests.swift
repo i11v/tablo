@@ -190,6 +190,33 @@ final class ContractTests: XCTestCase {
     // MARK: Helpers
 
     /// Equal as JSON values — key order and whitespace aside.
+    // MARK: Bug reports
+
+    /// The `report` part the app posts to /api/reports is what the backend's schema accepts.
+    func testBugReportMatchesTheContract() throws {
+        let takenAt = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-25T21:40:00Z"))
+        let base = ReportContext(
+            takenAt: takenAt, appVersion: "0.1.0", appBuild: "1", os: "iOS 26.1", device: "iPhone15,2",
+            locale: "en_CZ", appearance: "dark", apiBase: "https://tablo.run",
+            sessionId: "5d7c2a1e0b9f4e6a8c3d1f2b7a9e0c4d", traceId: "0af7651916cd43dd8448eb211c80319c",
+            screen: ReportContext.ScreenState(
+                stopKey: "539", stopName: "Národní třída", isNearest: true, modes: ["tram", "bus"],
+                platform: "all", feed: "live", searchOpen: false,
+                followTrip: "22_1234_251225", followRoute: "22 → Bílá Hora", hasLocation: true
+            )
+        )
+        let full = BugReport(note: "Tram 22 isn't on the board", screenshot: nil, context: base)
+        try assertSameJSON(String(decoding: full.payload(), as: UTF8.self), fixture("report"))
+
+        var bare = base
+        bare.appearance = "light"
+        bare.sessionId = nil
+        bare.traceId = nil
+        bare.screen = nil
+        let minimal = BugReport(note: "", screenshot: nil, context: bare)
+        try assertSameJSON(String(decoding: minimal.payload(), as: UTF8.self), fixture("report-minimal"))
+    }
+
     private func assertSameJSON(_ text: String, _ expected: Data, file: StaticString = #filePath, line: UInt = #line) throws {
         let actual = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? NSDictionary
         let wanted = try JSONSerialization.jsonObject(with: expected) as? NSDictionary

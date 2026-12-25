@@ -149,6 +149,33 @@
     "GET /api/vehicles": {
       "$.query.bbox": "string"
     },
+    "POST /api/reports report": {
+      "$": "object",
+      "$.context": "object",
+      "$.context.apiBase": "string",
+      "$.context.appBuild": "string",
+      "$.context.appVersion": "string",
+      "$.context.appearance": "string",
+      "$.context.device": "string",
+      "$.context.locale": "string",
+      "$.context.os": "string",
+      "$.context.screen": "absent | object",
+      "$.context.screen.feed": "string",
+      "$.context.screen.followRoute": "absent | string",
+      "$.context.screen.followTrip": "absent | string",
+      "$.context.screen.hasLocation": "boolean",
+      "$.context.screen.isNearest": "boolean",
+      "$.context.screen.modes": "array",
+      "$.context.screen.modes[]": "string",
+      "$.context.screen.platform": "string",
+      "$.context.screen.searchOpen": "boolean",
+      "$.context.screen.stopKey": "string",
+      "$.context.screen.stopName": "string",
+      "$.context.sessionId": "absent | string",
+      "$.context.takenAt": "string",
+      "$.context.traceId": "absent | string",
+      "$.note": "string"
+    },
     "WS /api/ws client": {
       "$": "<Subscribe> | <Unsubscribe>",
       "$<Subscribe>._tag": "\"Subscribe\"",

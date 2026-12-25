@@ -75,7 +75,7 @@ struct ReportContext: Codable, Equatable {
     }
 
     /// The lines the report sheet lists under "Sent with it".
-    var summary: [String] {
+    @MainActor var summary: [String] {
         var lines = ["tablo \(appVersion) (\(appBuild)) · \(os) · \(device)"]
         if let screen {
             var stop = "Stop: \(screen.stopName)"
@@ -136,17 +136,22 @@ struct MultipartForm {
 }
 
 extension BugReport {
-    /// `report`: JSON of the note and context; `screenshot`: the JPEG, if kept.
-    func form(boundary: String = "tablo-\(UUID().uuidString)") throws -> MultipartForm {
+    /// The `report` part: `BugReportPayload` in packages/contract/src/report.ts.
+    func payload() throws -> Data {
         struct Payload: Encodable {
             let note: String
             let context: ReportContext
         }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(Payload(note: note, context: context))
+    }
+
+    /// `report`: the payload JSON; `screenshot`: the JPEG, if kept.
+    func form(boundary: String = "tablo-\(UUID().uuidString)") throws -> MultipartForm {
         var form = MultipartForm(boundary: boundary)
-        form.add(name: "report", type: "application/json", data: try encoder.encode(Payload(note: note, context: context)))
+        form.add(name: "report", type: "application/json", data: try payload())
         if let screenshot {
             form.add(name: "screenshot", filename: "screenshot.jpg", type: "image/jpeg", data: screenshot)
         }
